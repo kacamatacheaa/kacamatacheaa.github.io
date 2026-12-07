@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Antrian Cek Mata - Kacamata Cheaa Optical Magelang</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#c2f6ff">
+<style>
+:root{--pink:#fde3ec;--pinkD:#f7b6cc;--blue:#c2f6ff;--blueD:#a9d4f5;--lime:#dcf26b;--ink:#2d2a33;--mut:#7d7585;--line:#ecdfe6;--bad:#b3402a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;font-size:16px;line-height:1.4}
+header{background:linear-gradient(135deg,var(--blue),var(--pink));padding:18px 16px 16px;text-align:center;border-bottom:1px solid var(--line)}
+header img{width:54px;height:54px;border-radius:14px;background:#fff;display:block;margin:0 auto 6px}
+header b{display:block;font-size:18px}header small{color:#5a5463}
+main{max-width:460px;margin:0 auto;padding:16px}
+h1{font-size:21px;margin:4px 0 4px}
+p.sub{color:var(--mut);margin:0 0 14px}
+label{display:block;font-weight:700;margin:14px 0 5px}
+label i{color:var(--bad);font-style:normal}
+input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:inherit;outline:none}
+input:focus,select:focus{border-color:var(--blueD);box-shadow:0 0 0 3px #c2f6ff99}
+.tri{display:grid;grid-template-columns:1fr 1.7fr 1.3fr;gap:8px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+button.go{width:100%;margin-top:22px;padding:15px;border:0;border-radius:14px;background:var(--lime);color:#363f00;font-weight:800;font-size:17px;cursor:pointer}
+button.go:disabled{opacity:.6}
+#err{display:none;margin-top:14px;padding:11px 13px;border-radius:12px;background:#fdecea;color:#a50e0e;font-size:14px}
+#hasil{display:none;text-align:center;padding:26px 8px}
+#hasil .no{font-size:76px;font-weight:900;line-height:1;margin:10px 0;background:var(--lime);color:#363f00;border-radius:24px;padding:22px 10px}
+#hasil p{margin:6px 0;color:var(--mut)}
+#hasil b{color:var(--ink)}
+.note{margin-top:16px;font-size:13px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="" onerror="this.style.display='none'"><b>Kacamata Cheaa Optical Magelang</b><small>Antrian cek mata</small></header>
+<main>
+<div id="form">
+  <h1>Daftar antrian cek mata</h1>
+  <p class="sub">Isi data berikut, lalu Anda akan mendapat nomor antrian.</p>
+  <form id="f" autocomplete="on" novalidate>
+    <label for="nama">Nama lengkap <i>*</i></label>
+    <input id="nama" name="name" autocomplete="name" maxlength="60" placeholder="Nama lengkap">
+    <label for="wa">Nomor WhatsApp <i>*</i></label>
+    <input id="wa" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contoh: 081234567890">
+    <label>Tanggal lahir</label>
+    <div class="tri"><select id="tgl" aria-label="Tanggal"></select><select id="bln" aria-label="Bulan"></select><select id="thn" aria-label="Tahun"></select></div>
+    <label for="alamat">Alamat</label>
+    <input id="alamat" name="address" autocomplete="street-address" maxlength="120" placeholder="Alamat lengkap">
+    <label for="terakhir">Kapan terakhir cek mata?</label>
+    <input id="terakhir" maxlength="60" placeholder="Contoh: 2 tahun lalu, atau belum pernah">
+    <input class="hp" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div id="err"></div>
+    <button class="go" id="kirim" type="submit">Ambil nomor antrian</button>
+  </form>
+  <p class="note">Data Anda hanya dipakai untuk pemeriksaan mata dan pelayanan di Kacamata Cheaa Optical.</p>
+</div>
+<div id="hasil">
+  <p>Terima kasih, <b id="hNama"></b></p>
+  <p>Nomor antrian Anda</p>
+  <div class="no" id="hNo">000</div>
+  <p>Silakan menunggu. Petugas akan memanggil sesuai nomor antrian.</p>
+  <button class="go" id="lagi" type="button" style="background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;margin-top:18px">Daftarkan orang lain</button>
+  <p class="note" id="hUlang" style="display:none">Nomor ini sudah terdaftar atas nomor WhatsApp Anda hari ini.</p>
+</div>
+</main>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbzGfPy0FwmhYADY1hy-06A-dvl3Y2FklSo3P4Skyod_a4blKg-Q_Vnf8q-KG4Z1K0lcUA/exec';
+const $=s=>document.querySelector(s);
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+$('#tgl').innerHTML='<option value="">Tgl</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('#bln').innerHTML='<option value="">Bulan</option>'+BLN.map((b,i)=>`<option value="${i+1}">${b}</option>`).join('');
+const Y=new Date().getFullYear();
+$('#thn').innerHTML='<option value="">Tahun</option>'+Array.from({length:Y-1919},(_,i)=>`<option value="${Y-i}">${Y-i}</option>`).join('');
+const hari=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+function tampil(j){$('#form').style.display='none';$('#hasil').style.display='block';$('#hNama').textContent=j.nama||'';$('#hNo').textContent=String(j.nomor).padStart(3,'0');$('#hUlang').style.display=j.ulang?'block':'none';window.scrollTo(0,0)}
+try{const s=JSON.parse(localStorage.getItem('antri')||'null');if(s&&s.hari===hari()&&s.nomor)tampil(s)}catch(e){}
+$('#lagi').onclick=()=>{try{localStorage.removeItem('antri')}catch(e){};$('#hasil').style.display='none';$('#form').style.display='block';$('#f').reset();$('#kirim').disabled=false;$('#kirim').textContent='Ambil nomor antrian';window.scrollTo(0,0)};
+const err=m=>{const e=$('#err');e.textContent=m;e.style.display=m?'block':'none'};
+$('#f').addEventListener('submit',async ev=>{
+  ev.preventDefault();err('');
+  const nama=$('#nama').value.trim(),wa=$('#wa').value.trim(),tg=$('#tgl').value,bl=$('#bln').value,th=$('#thn').value;
+  if(nama.length<2)return err('Nama lengkap wajib diisi.');
+  const d=wa.replace(/\D/g,'');if(d.length<9||d.length>15)return err('Nomor WhatsApp wajib diisi dengan benar. Contoh: 081234567890');
+  if((tg&&!bl)||(!tg&&bl))return err('Tanggal lahir: pilih tanggal dan bulan.');
+  const b=$('#kirim');b.disabled=true;b.textContent='Mengirim…';
+  try{
+    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'antriDaftar',nama,wa,tgl:tg,bln:bl,thn:th,alamat:$('#alamat').value.trim(),terakhir:$('#terakhir').value.trim(),website:$('#website').value})});
+    const j=await r.json();
+    if(j.error){err(j.error);b.disabled=false;b.textContent='Ambil nomor antrian';return}
+    if(!j.nomor){err('Pendaftaran belum berhasil. Silakan hubungi petugas.');b.disabled=false;b.textContent='Ambil nomor antrian';return}
+    try{localStorage.setItem('antri',JSON.stringify({hari:hari(),nomor:j.nomor,nama:j.nama,ulang:!!j.ulang}))}catch(e){}
+    tampil(j);
+  }catch(e){err('Koneksi bermasalah. Periksa internet Anda lalu coba lagi.');b.disabled=false;b.textContent='Ambil nomor antrian'}
+});
+</script>
+</body>
+</html>
