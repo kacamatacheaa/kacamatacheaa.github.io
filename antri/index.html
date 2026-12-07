@@ -94,7 +94,7 @@ $('#f').addEventListener('submit',async ev=>{
     try{localStorage.setItem('antri',JSON.stringify({hari:hari(),nomor:j.nomor,nama:j.nama,ulang:!!j.ulang}))}catch(e){}
     tampil(j);
   }catch(e){err('Koneksi bermasalah. Periksa internet Anda lalu coba lagi.');b.disabled=false;b.textContent='Ambil nomor antrian'}
-});
+}); 
 </script>
 </body>
 </html>
