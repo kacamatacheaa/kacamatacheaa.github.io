@@ -31,6 +31,14 @@ button.go:disabled{opacity:.6}
 #hasil .no{font-size:76px;font-weight:900;line-height:1;margin:10px 0;background:var(--lime);color:#363f00;border-radius:24px;padding:22px 10px}
 #hasil p{margin:6px 0;color:var(--mut)}
 #hasil b{color:var(--ink)}
+.cf{display:none;margin-top:16px;padding:16px;border-radius:14px;background:#f6fbe0;border:1px solid #dcf26b;text-align:center}
+.cf b{font-size:19px;display:block;margin:4px 0 12px}
+.cf button{width:100%;padding:13px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;margin-top:8px}
+.cf .ya{border:0;background:var(--lime);color:#363f00;font-size:16px}
+.cf .bkn{border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:14px}
+#rest{display:none}
+#lanjut{background:var(--blue);color:#0b4a57}
+#info{display:none;margin-bottom:12px;padding:11px 13px;border-radius:12px;background:#fff7e0;color:#6b5200;font-size:14px}
 .note{margin-top:16px;font-size:13px;color:var(--mut);text-align:center}
 </style>
 </head>
@@ -39,21 +47,26 @@ button.go:disabled{opacity:.6}
 <main>
 <div id="form">
   <h1>Daftar antrian cek mata</h1>
-  <p class="sub">Isi data berikut, lalu Anda akan mendapat nomor antrian.</p>
+  <p class="sub">Isi nomor WhatsApp Anda, lalu Anda akan mendapat nomor antrian.</p>
+  <div id="info"></div>
   <form id="f" autocomplete="on" novalidate>
-    <label for="nama">Nama lengkap <i>*</i></label>
-    <input id="nama" name="name" autocomplete="name" maxlength="60" placeholder="Nama lengkap">
     <label for="wa">Nomor WhatsApp <i>*</i></label>
     <input id="wa" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contoh: 081234567890">
+    <button class="go" id="lanjut" type="button">Lanjut</button>
+    <div class="cf" id="cf"><span>Apakah Anda</span><b id="cfNama"></b><button class="ya" id="cfYa" type="button">Ya, itu saya</button><button class="bkn" id="cfBukan" type="button">Bukan, daftar dengan nama lain</button></div>
+    <div id="rest">
+    <label for="nama">Nama lengkap <i>*</i></label>
+    <input id="nama" name="name" autocomplete="name" maxlength="60" placeholder="Nama lengkap">
     <label>Tanggal lahir</label>
     <div class="tri"><select id="tgl" aria-label="Tanggal"></select><select id="bln" aria-label="Bulan"></select><select id="thn" aria-label="Tahun"></select></div>
     <label for="alamat">Alamat</label>
     <input id="alamat" name="address" autocomplete="street-address" maxlength="120" placeholder="Alamat lengkap">
     <label for="terakhir">Kapan terakhir cek mata?</label>
     <input id="terakhir" maxlength="60" placeholder="Contoh: 2 tahun lalu, atau belum pernah">
+    </div>
     <input class="hp" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div id="err"></div>
-    <button class="go" id="kirim" type="submit">Ambil nomor antrian</button>
+    <button class="go" id="kirim" type="submit" style="display:none">Ambil nomor antrian</button>
   </form>
   <p class="note">Data Anda hanya dipakai untuk pemeriksaan mata dan pelayanan di Kacamata Cheaa Optical.</p>
 </div>
@@ -75,26 +88,59 @@ $('#bln').innerHTML='<option value="">Bulan</option>'+BLN.map((b,i)=>`<option va
 const Y=new Date().getFullYear();
 $('#thn').innerHTML='<option value="">Tahun</option>'+Array.from({length:Y-1919},(_,i)=>`<option value="${Y-i}">${Y-i}</option>`).join('');
 const hari=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+let ANTRI=null;
 function tampil(j){$('#form').style.display='none';$('#hasil').style.display='block';$('#hNama').textContent=j.nama||'';$('#hNo').textContent=String(j.nomor).padStart(3,'0');$('#hUlang').style.display=j.ulang?'block':'none';window.scrollTo(0,0)}
-try{const s=JSON.parse(localStorage.getItem('antri')||'null');if(s&&s.hari===hari()&&s.nomor)tampil(s)}catch(e){}
-$('#lagi').onclick=()=>{try{localStorage.removeItem('antri')}catch(e){};$('#hasil').style.display='none';$('#form').style.display='block';$('#f').reset();$('#kirim').disabled=false;$('#kirim').textContent='Ambil nomor antrian';window.scrollTo(0,0)};
+const simpan=()=>{try{localStorage.setItem('antri',JSON.stringify(ANTRI))}catch(e){}};
+const api=async o=>(await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json();
+const info=m=>{const e=$('#info');e.textContent=m;e.style.display=m?'block':'none'};
+function mulaiLagi(pesan){ANTRI=null;try{localStorage.removeItem('antri')}catch(e){};$('#hasil').style.display='none';$('#form').style.display='block';$('#f').reset();reset();info(pesan||'');window.scrollTo(0,0)}
+// nomor di HP dicek ke server: kalau antrian dibatalkan / dihapus petugas, nomor hilang; kalau nomor bergeser (ada yang dihapus), nomor ikut diperbarui
+async function cekNomor(){
+  if(!ANTRI||!ANTRI.id||$('#hasil').style.display==='none')return;
+  try{const j=await api({action:'antriCekNomor',id:ANTRI.id});
+    if(j.error)return;
+    if(!j.ada||j.status==='Batal')return mulaiLagi('Antrian Anda sudah dihapus petugas. Silakan daftar lagi bila masih ingin cek mata.');
+    if(j.nomor&&j.nomor!==ANTRI.nomor){ANTRI.nomor=j.nomor;simpan();tampil(ANTRI)}
+  }catch(e){}
+}
+try{const s=JSON.parse(localStorage.getItem('antri')||'null');if(s&&s.hari===hari()&&s.nomor){ANTRI=s;tampil(s);cekNomor()}}catch(e){}
+setInterval(cekNomor,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cekNomor()});
+$('#lagi').onclick=()=>mulaiLagi('');
 const err=m=>{const e=$('#err');e.textContent=m;e.style.display=m?'block':'none'};
-$('#f').addEventListener('submit',async ev=>{
-  ev.preventDefault();err('');
-  const nama=$('#nama').value.trim(),wa=$('#wa').value.trim(),tg=$('#tgl').value,bl=$('#bln').value,th=$('#thn').value;
-  if(nama.length<2)return err('Nama lengkap wajib diisi.');
-  const d=wa.replace(/\D/g,'');if(d.length<9||d.length>15)return err('Nomor WhatsApp wajib diisi dengan benar. Contoh: 081234567890');
-  if((tg&&!bl)||(!tg&&bl))return err('Tanggal lahir: pilih tanggal dan bulan.');
-  const b=$('#kirim');b.disabled=true;b.textContent='Mengirim…';
+let lolos='';
+function reset(){lolos='';$('#rest').style.display='none';$('#cf').style.display='none';$('#kirim').style.display='none';$('#lanjut').style.display='block';$('#kirim').disabled=false;$('#kirim').textContent='Ambil nomor antrian';err('')}
+const digit=()=>$('#wa').value.replace(/\D/g,'');
+$('#wa').addEventListener('input',()=>{if(lolos&&digit()!==lolos){reset()}});
+function bukaForm(){$('#cf').style.display='none';$('#rest').style.display='block';$('#kirim').style.display='block';$('#lanjut').style.display='none'}
+async function lanjut(){
+  err('');info('');const d=digit();
+  if(d.length<9||d.length>15)return err('Nomor WhatsApp wajib diisi dengan benar. Contoh: 081234567890');
+  const b=$('#lanjut');b.disabled=true;b.textContent='Memeriksa…';
+  let j={};try{j=await api({action:'antriCekWa',wa:$('#wa').value.trim()})}catch(e){}
+  b.disabled=false;b.textContent='Lanjut';lolos=d;
+  if(j&&j.ada&&j.hint){$('#cfNama').textContent=j.hint;$('#cf').style.display='block';$('#lanjut').style.display='none'}
+  else bukaForm();
+}
+$('#lanjut').onclick=lanjut;
+$('#cfBukan').onclick=bukaForm;
+async function kirim(o,b,teks){
+  b.disabled=true;const t0=b.textContent;b.textContent='Mengirim…';
   try{
-    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'antriDaftar',nama,wa,tgl:tg,bln:bl,thn:th,alamat:$('#alamat').value.trim(),terakhir:$('#terakhir').value.trim(),website:$('#website').value})});
-    const j=await r.json();
-    if(j.error){err(j.error);b.disabled=false;b.textContent='Ambil nomor antrian';return}
-    if(!j.nomor){err('Pendaftaran belum berhasil. Silakan hubungi petugas.');b.disabled=false;b.textContent='Ambil nomor antrian';return}
-    try{localStorage.setItem('antri',JSON.stringify({hari:hari(),nomor:j.nomor,nama:j.nama,ulang:!!j.ulang}))}catch(e){}
-    tampil(j);
-  }catch(e){err('Koneksi bermasalah. Periksa internet Anda lalu coba lagi.');b.disabled=false;b.textContent='Ambil nomor antrian'}
-}); 
+    const j=await api(o);
+    if(j.error){err(j.error);b.disabled=false;b.textContent=t0;return}
+    if(!j.nomor){err('Pendaftaran belum berhasil. Silakan hubungi petugas.');b.disabled=false;b.textContent=t0;return}
+    ANTRI={hari:hari(),id:j.id||'',nomor:j.nomor,nama:j.nama,ulang:!!j.ulang};simpan();tampil(ANTRI);
+  }catch(e){err('Koneksi bermasalah. Periksa internet Anda lalu coba lagi.');b.disabled=false;b.textContent=t0}
+}
+$('#cfYa').onclick=()=>{err('');kirim({action:'antriDaftar',wa:$('#wa').value.trim(),ya:true,website:$('#website').value},$('#cfYa'))};
+$('#f').addEventListener('submit',ev=>{
+  ev.preventDefault();err('');
+  if(!lolos)return lanjut();
+  const nama=$('#nama').value.trim(),tg=$('#tgl').value,bl=$('#bln').value,th=$('#thn').value;
+  if(nama.length<2)return err('Nama lengkap wajib diisi.');
+  if((tg&&!bl)||(!tg&&bl))return err('Tanggal lahir: pilih tanggal dan bulan.');
+  kirim({action:'antriDaftar',nama,wa:$('#wa').value.trim(),tgl:tg,bln:bl,thn:th,alamat:$('#alamat').value.trim(),terakhir:$('#terakhir').value.trim(),website:$('#website').value},$('#kirim'));
+});
 </script>
 </body>
 </html>
