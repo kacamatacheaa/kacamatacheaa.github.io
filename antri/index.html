@@ -32,7 +32,14 @@ button.go:disabled{opacity:.6}
 #hasil p{margin:6px 0;color:var(--mut)}
 #hasil b{color:var(--ink)}
 #promoBox{display:none;margin-top:16px}
-#promoBtn{background:#fff;border:2px solid var(--lime);color:var(--ink);font-weight:800;font-size:16px}
+#promoAjak{font-weight:800;font-size:16px;color:var(--ink);margin-bottom:10px}
+#promoKartu{position:relative;display:block;width:100%;height:170px;border-radius:18px;overflow:hidden;border:2px solid var(--lime);padding:0;background:#eee;cursor:pointer;animation:denyut 1.6s ease-in-out 3}
+#promoKartu img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+#promoKartu .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;text-align:left;font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+#promoKartu .cap span{background:var(--lime);color:#363f00;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+@keyframes denyut{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,230,60,0)}50%{transform:scale(1.025);box-shadow:0 0 0 8px rgba(200,230,60,.45)}}
+@media(prefers-reduced-motion:reduce){#promoKartu{animation:none}}
+#promoLain{background:none;border:0;color:var(--ink);font-weight:700;font-size:14px;text-decoration:underline;margin-top:10px;cursor:pointer;width:auto}
 #promoList{display:none;margin-top:10px;text-align:left}
 #promoList button{display:block;width:100%;margin-top:8px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer}
 #pv{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);flex-direction:column;align-items:center;justify-content:center;padding:14px}
@@ -83,7 +90,7 @@ button.go:disabled{opacity:.6}
   <p>Nomor antrian Anda</p>
   <div class="no" id="hNo">000</div>
   <p>Silakan menunggu. Petugas akan memanggil sesuai nomor antrian.</p>
-  <div id="promoBox"><button class="go" id="promoBtn" type="button">Lihat promo</button><div id="promoList"></div></div>
+  <div id="promoBox"><div id="promoAjak">🎁 Sambil menunggu, lihat promo hari ini</div><button id="promoKartu" type="button"><img id="promoThumb" alt=""><div class="cap"><em id="promoCap" style="font-style:normal"></em><span>Ketuk untuk lihat ›</span></div></button><button id="promoLain" type="button" style="display:none"></button><div id="promoList"></div></div>
   <button class="go" id="lagi" type="button" style="background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;margin-top:18px">Daftarkan orang lain</button>
   <p class="note" id="hUlang" style="display:none">Nomor ini sudah terdaftar atas nomor WhatsApp Anda hari ini.</p>
 </div>
@@ -106,13 +113,14 @@ async function muatPromo(){
   if(PROMO!==null)return;PROMO=[];
   try{const j=await (await fetch(API_URL+'?promo=1')).json();PROMO=(j&&j.promo)||[]}catch(e){PROMO=[]}
   if(!PROMO.length)return;
-  $('#promoBtn').textContent='🎁 Lihat promo'+(PROMO.length>1?' ('+PROMO.length+')':'');
-  $('#promoList').innerHTML=PROMO.map((p,i)=>`<button type="button" data-i="${i}">${esc(p.judul||('Promo '+(i+1)))}</button>`).join('');
+  $('#promoThumb').src=promoFoto(PROMO[0].foto).replace('w1200','w600');$('#promoCap').textContent=PROMO[0].judul||'Promo';
+  const lain=PROMO.length-1,bl=$('#promoLain');if(lain>0){bl.style.display='inline-block';bl.textContent='Lihat '+lain+' promo lainnya'}
+  $('#promoList').innerHTML=PROMO.slice(1).map((p,i)=>`<button type="button" data-i="${i+1}">${esc(p.judul||('Promo '+(i+2)))}</button>`).join('');
   document.querySelectorAll('#promoList button').forEach(b=>b.onclick=()=>bukaPromo(+b.dataset.i));
   $('#promoBox').style.display='block';
 }
 function bukaPromo(i){const p=PROMO[i];if(!p)return;$('#pvJudul').textContent=p.judul||'';$('#pvImg').src=promoFoto(p.foto);$('#pv').style.display='flex'}
-$('#promoBtn').onclick=()=>{if(PROMO.length===1)return bukaPromo(0);const l=$('#promoList');l.style.display=l.style.display==='block'?'none':'block'};
+$('#promoKartu').onclick=()=>bukaPromo(0);$('#promoLain').onclick=()=>{const l=$('#promoList');l.style.display=l.style.display==='block'?'none':'block'};
 $('#pvTutup').onclick=()=>{$('#pv').style.display='none';$('#pvImg').removeAttribute('src')};
 $('#pv').onclick=e=>{if(e.target.id==='pv')$('#pvTutup').click()};
 const simpan=()=>{try{localStorage.setItem('antri',JSON.stringify(ANTRI))}catch(e){}};
